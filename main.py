@@ -8,10 +8,13 @@ from application.process_capture_cycle import ProcessCaptureCycle
 from domain.parking_monitor import ParkingMonitor
 from settings import settings
 
+LOG_FORMAT = "%(asctime)s [service=vehicle] [%(levelname)s] %(name)s - %(message)s"
+
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s — %(message)s",
+    format=LOG_FORMAT,
     handlers=[logging.StreamHandler(sys.stdout)],
+    force=True,
 )
 
 logger = logging.getLogger(__name__)
