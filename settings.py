@@ -32,7 +32,7 @@ class VehicleSettings(BaseSettings):
     recognition_service_base_url: str = "http://localhost:9000"
     recognition_request_timeout_seconds: int = 8
 
-    model_config = {"env_prefix": "LPR_"}
+    model_config = {"env_prefix": "VEHICLE_"}
 
     def configured_spots(self) -> list[tuple[str, SpotRegion]]:
         spots = [("A", self.spot_a)]

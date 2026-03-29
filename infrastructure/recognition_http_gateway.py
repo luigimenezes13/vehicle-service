@@ -5,14 +5,14 @@ import cv2
 import numpy as np
 import requests
 
-from shared.recognition_contract import (
+from domain.recognition_gateway import FramePresence, RecognitionGateway, SpotRecognition
+from infrastructure.recognition_contract import (
     FramePresenceRequest,
     FramePresenceResponse,
     SpotRecognitionRequest,
     SpotRecognitionResponse,
 )
-from vehicle.domain.recognition_gateway import FramePresence, RecognitionGateway, SpotRecognition
-from vehicle.settings import settings
+from settings import settings
 
 
 class RecognitionHttpGateway(RecognitionGateway):

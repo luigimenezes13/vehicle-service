@@ -3,10 +3,10 @@ import sys
 
 from fastapi import FastAPI
 
-from vehicle.api.routes import build_router
-from vehicle.application.process_capture_cycle import ProcessCaptureCycle
-from vehicle.domain.parking_monitor import ParkingMonitor
-from vehicle.settings import settings
+from api.routes import build_router
+from application.process_capture_cycle import ProcessCaptureCycle
+from domain.parking_monitor import ParkingMonitor
+from settings import settings
 
 logging.basicConfig(
     level=logging.INFO,
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 def _configure_recognition_logger():
-    recognition_logger = logging.getLogger("lpr.recognition")
+    recognition_logger = logging.getLogger("vehicle.recognition")
     configured_level = getattr(logging, settings.recognition_log_level, logging.INFO)
     recognition_logger.setLevel(configured_level)
 

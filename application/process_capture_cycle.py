@@ -1,4 +1,4 @@
-from vehicle.domain.parking_monitor import ParkingMonitor
+from domain.parking_monitor import ParkingMonitor
 
 
 class ProcessCaptureCycle:

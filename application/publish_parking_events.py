@@ -1,4 +1,4 @@
-from vehicle.infrastructure.event_notifier_http import EventNotifierHttp
+from infrastructure.event_notifier_http import EventNotifierHttp
 
 
 class PublishParkingEvents:

@@ -3,7 +3,7 @@ from datetime import datetime
 
 import requests
 
-from vehicle.settings import settings
+from settings import settings
 
 logger = logging.getLogger(__name__)
 

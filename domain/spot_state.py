@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from vehicle.settings import SpotRegion
+from settings import SpotRegion
 
 
 @dataclass

@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from vehicle.application.process_capture_cycle import ProcessCaptureCycle
+from application.process_capture_cycle import ProcessCaptureCycle
 
 
 def build_router(process_capture_cycle: ProcessCaptureCycle) -> APIRouter:

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from vehicle.settings import settings
+from settings import settings
 
 logger = logging.getLogger(__name__)
 

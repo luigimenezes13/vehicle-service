@@ -4,15 +4,15 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from vehicle.domain.parking_state import ParkingState
-from vehicle.domain.recognition_gateway import RecognitionGateway
-from vehicle.domain.spot_state import SpotState
-from vehicle.infrastructure.camera_picamera2 import CapturedFrame, PiCameraGateway
-from vehicle.infrastructure.event_notifier_http import EventNotifierHttp
-from vehicle.settings import settings
+from domain.parking_state import ParkingState
+from domain.recognition_gateway import RecognitionGateway
+from domain.spot_state import SpotState
+from infrastructure.camera_picamera2 import CapturedFrame, PiCameraGateway
+from infrastructure.event_notifier_http import EventNotifierHttp
+from settings import settings
 
 logger = logging.getLogger(__name__)
-recognition_logger = logging.getLogger("lpr.recognition")
+recognition_logger = logging.getLogger("vehicle.recognition")
 
 
 @dataclass
@@ -30,7 +30,7 @@ class ParkingMonitor:
                 for spot_id, region in settings.configured_spots()
             ]
         if self.recognition_gateway is None:
-            from vehicle.infrastructure.recognition_http_gateway import (
+            from infrastructure.recognition_http_gateway import (
                 RecognitionHttpGateway,
             )
 
