@@ -5,9 +5,23 @@ import numpy as np
 
 
 @dataclass(frozen=True)
+class VehicleBoundingBox:
+    x: int
+    y: int
+    width: int
+    height: int
+    confidence: float
+
+
+@dataclass(frozen=True)
 class FramePresence:
     vehicle_detected: bool
     confidence: float
+    plate: str | None = None
+    plate_confidence: float | None = None
+    vehicle_model: str | None = None
+    vehicle_bbox: VehicleBoundingBox | None = None
+    ocr_applied: bool = False
 
 
 @dataclass(frozen=True)

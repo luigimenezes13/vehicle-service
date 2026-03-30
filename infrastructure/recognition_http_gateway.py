@@ -5,7 +5,12 @@ import cv2
 import numpy as np
 import requests
 
-from domain.recognition_gateway import FramePresence, RecognitionGateway, SpotRecognition
+from domain.recognition_gateway import (
+    FramePresence,
+    RecognitionGateway,
+    SpotRecognition,
+    VehicleBoundingBox,
+)
 from infrastructure.recognition_contract import (
     FramePresenceRequest,
     FramePresenceResponse,
@@ -32,9 +37,15 @@ class RecognitionHttpGateway(RecognitionGateway):
         )
         response.raise_for_status()
         body = FramePresenceResponse.model_validate(response.json())
+        vehicle_bbox = _parse_vehicle_bbox(body.vehicle_bbox)
         return FramePresence(
             vehicle_detected=body.vehicle_detected,
             confidence=body.confidence,
+            plate=body.plate,
+            plate_confidence=body.plate_confidence,
+            vehicle_model=body.vehicle_model,
+            vehicle_bbox=vehicle_bbox,
+            ocr_applied=body.ocr_applied,
         )
 
     def detect_spot(self, spot_id: str, spot_image: np.ndarray) -> SpotRecognition:
@@ -62,3 +73,15 @@ def _encode_image(image: np.ndarray) -> str:
     if not success:
         raise ValueError("Falha ao codificar imagem para JPEG.")
     return base64.b64encode(encoded.tobytes()).decode("utf-8")
+
+
+def _parse_vehicle_bbox(raw_bbox: dict[str, int | float] | None) -> VehicleBoundingBox | None:
+    if raw_bbox is None:
+        return None
+    return VehicleBoundingBox(
+        x=int(raw_bbox.get("x", 0)),
+        y=int(raw_bbox.get("y", 0)),
+        width=int(raw_bbox.get("width", 0)),
+        height=int(raw_bbox.get("height", 0)),
+        confidence=float(raw_bbox.get("confidence", 0.0)),
+    )

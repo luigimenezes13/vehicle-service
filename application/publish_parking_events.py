@@ -5,14 +5,49 @@ class PublishParkingEvents:
     def __init__(self, notifier: EventNotifierHttp):
         self._notifier = notifier
 
-    def notify_vehicle_entered(self):
-        self._notifier.notify_vehicle_entered()
+    def notify_vehicle_entered(
+        self,
+        tracking_id: str,
+        plate: str | None,
+        plate_confidence: float | None,
+        vehicle_model: str | None,
+    ):
+        self._notifier.notify_vehicle_entered(
+            tracking_id,
+            plate,
+            plate_confidence,
+            vehicle_model,
+        )
 
-    def notify_vehicle_exited(self):
-        self._notifier.notify_vehicle_exited()
+    def notify_vehicle_exited(
+        self,
+        tracking_id: str,
+        plate: str | None,
+        plate_confidence: float | None,
+        vehicle_model: str | None,
+    ):
+        self._notifier.notify_vehicle_exited(
+            tracking_id,
+            plate,
+            plate_confidence,
+            vehicle_model,
+        )
 
-    def notify_spot_occupied(self, spot_id: str, plate: str | None, confidence: float | None):
-        self._notifier.notify_spot_occupied(spot_id, plate, confidence)
+    def notify_spot_occupied(
+        self,
+        spot_id: str,
+        tracking_id: str | None,
+        plate: str | None,
+        confidence: float | None,
+        identification_source: str,
+    ):
+        self._notifier.notify_spot_occupied(
+            spot_id,
+            tracking_id,
+            plate,
+            confidence,
+            identification_source,
+        )
 
-    def notify_spot_released(self, spot_id: str):
-        self._notifier.notify_spot_released(spot_id)
+    def notify_spot_released(self, spot_id: str, tracking_id: str | None):
+        self._notifier.notify_spot_released(spot_id, tracking_id)

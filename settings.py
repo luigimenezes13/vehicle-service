@@ -31,6 +31,8 @@ class VehicleSettings(BaseSettings):
     )
     recognition_service_base_url: str = "http://localhost:9000"
     recognition_request_timeout_seconds: int = 8
+    vehicle_entered_confidence_threshold: float = 0.5
+    tracking_bbox_iou_threshold: float = 0.2
 
     model_config = {"env_prefix": "VEHICLE_"}
 

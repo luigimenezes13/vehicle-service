@@ -16,6 +16,11 @@ class SpotRecognitionRequest(BaseModel):
 class FramePresenceResponse(BaseModel):
     vehicle_detected: bool
     confidence: float
+    plate: str | None = None
+    plate_confidence: float | None = None
+    vehicle_model: str | None = None
+    vehicle_bbox: dict[str, int | float] | None = None
+    ocr_applied: bool = False
     model_version: str
     latency_ms: int
 
