@@ -46,6 +46,7 @@ class RecognitionHttpGateway(RecognitionGateway):
             vehicle_model=body.vehicle_model,
             vehicle_bbox=vehicle_bbox,
             ocr_applied=body.ocr_applied,
+            ocr_source=body.ocr_source,
         )
 
     def detect_spot(self, spot_id: str, spot_image: np.ndarray) -> SpotRecognition:

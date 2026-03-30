@@ -21,6 +21,7 @@ class FramePresenceResponse(BaseModel):
     vehicle_model: str | None = None
     vehicle_bbox: dict[str, int | float] | None = None
     ocr_applied: bool = False
+    ocr_source: str | None = None
     model_version: str
     latency_ms: int
 

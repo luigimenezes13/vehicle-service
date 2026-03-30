@@ -6,6 +6,7 @@ from datetime import datetime
 from uuid import uuid4
 
 from domain.parking_state import ParkingState
+from domain.parking_session_gateway import ParkingSessionGateway, SessionCorrelation
 from domain.recognition_gateway import (
     FramePresence,
     RecognitionGateway,
@@ -27,6 +28,7 @@ class ParkingMonitor:
     camera: PiCameraGateway = field(default_factory=PiCameraGateway)
     recognition_gateway: RecognitionGateway | None = None
     notifier: EventNotifierHttp = field(default_factory=EventNotifierHttp)
+    parking_session_gateway: ParkingSessionGateway | None = None
     spots: list[SpotState] = field(default_factory=list)
     state: ParkingState = field(default_factory=ParkingState)
 
@@ -42,6 +44,12 @@ class ParkingMonitor:
             )
 
             self.recognition_gateway = RecognitionHttpGateway()
+        if self.parking_session_gateway is None:
+            from infrastructure.parking_session_null_gateway import (
+                ParkingSessionNullGateway,
+            )
+
+            self.parking_session_gateway = ParkingSessionNullGateway()
 
     def start(self):
         self.camera.start()
@@ -120,6 +128,17 @@ class ParkingMonitor:
             identity_plate,
             identity_confidence,
             identification_source,
+            tracked_vehicle.vehicle_model if tracked_vehicle else None,
+        )
+        self.parking_session_gateway.synchronize_spot_occupied(
+            spot.spot_id,
+            SessionCorrelation(
+                tracking_id=tracking_id,
+                plate=identity_plate,
+                plate_confidence=identity_confidence,
+                vehicle_model=tracked_vehicle.vehicle_model if tracked_vehicle else None,
+                identification_source=identification_source,
+            ),
         )
         if identity_plate:
             logger.info(
@@ -162,8 +181,34 @@ class ParkingMonitor:
 
     def _on_spot_released(self, spot: SpotState):
         logger.info("Vaga %s: veiculo saiu (placa era %s)", spot.spot_id, spot.current_plate)
-        self.notifier.notify_spot_released(spot.spot_id, spot.current_tracking_id)
         tracked_vehicle = self.state.tracked_vehicle
+        released_plate = spot.current_plate or (tracked_vehicle.plate if tracked_vehicle else None)
+        if spot.plate_confidence is not None:
+            released_plate_confidence = spot.plate_confidence
+        else:
+            released_plate_confidence = (
+                tracked_vehicle.plate_confidence if tracked_vehicle else None
+            )
+        released_vehicle_model = tracked_vehicle.vehicle_model if tracked_vehicle else None
+        released_identification_source = "spot" if spot.current_plate else "frame_presence"
+        self.notifier.notify_spot_released(
+            spot.spot_id,
+            spot.current_tracking_id,
+            released_plate,
+            released_plate_confidence,
+            released_vehicle_model,
+            released_identification_source,
+        )
+        self.parking_session_gateway.synchronize_spot_released(
+            spot.spot_id,
+            SessionCorrelation(
+                tracking_id=spot.current_tracking_id,
+                plate=released_plate,
+                plate_confidence=released_plate_confidence,
+                vehicle_model=released_vehicle_model,
+                identification_source=released_identification_source,
+            ),
+        )
         if tracked_vehicle and tracked_vehicle.current_spot_id == spot.spot_id:
             tracked_vehicle.current_spot_id = None
         spot.occupied = False
@@ -189,6 +234,16 @@ class ParkingMonitor:
                 tracked_vehicle.plate,
                 tracked_vehicle.plate_confidence,
                 tracked_vehicle.vehicle_model,
+                "frame_presence",
+            )
+            self.parking_session_gateway.synchronize_vehicle_entered(
+                SessionCorrelation(
+                    tracking_id=tracked_vehicle.tracking_id,
+                    plate=tracked_vehicle.plate,
+                    plate_confidence=tracked_vehicle.plate_confidence,
+                    vehicle_model=tracked_vehicle.vehicle_model,
+                    identification_source="frame_presence",
+                )
             )
             tracked_vehicle.entered_event_emitted = True
             return
@@ -209,6 +264,16 @@ class ParkingMonitor:
                 tracked_vehicle.plate,
                 tracked_vehicle.plate_confidence,
                 tracked_vehicle.vehicle_model,
+                "frame_presence",
+            )
+            self.parking_session_gateway.synchronize_vehicle_exited(
+                SessionCorrelation(
+                    tracking_id=tracked_vehicle.tracking_id,
+                    plate=tracked_vehicle.plate,
+                    plate_confidence=tracked_vehicle.plate_confidence,
+                    vehicle_model=tracked_vehicle.vehicle_model,
+                    identification_source="frame_presence",
+                )
             )
         self.state.tracked_vehicle = None
 
@@ -243,10 +308,20 @@ class ParkingMonitor:
         tracked_vehicle = self.state.tracked_vehicle
         if tracked_vehicle is None:
             self.state.tracked_vehicle = self._build_tracked_vehicle(frame_presence)
+            if self.state.tracked_vehicle.plate:
+                self._register_plate_tracking(
+                    self.state.tracked_vehicle.tracking_id,
+                    self.state.tracked_vehicle.plate,
+                )
             return
 
         if self._tracking_should_rotate(frame_presence, tracked_vehicle):
             self.state.tracked_vehicle = self._build_tracked_vehicle(frame_presence)
+            if self.state.tracked_vehicle.plate:
+                self._register_plate_tracking(
+                    self.state.tracked_vehicle.tracking_id,
+                    self.state.tracked_vehicle.plate,
+                )
             return
 
         self._merge_frame_presence_into_tracking(tracked_vehicle, frame_presence)
@@ -270,8 +345,9 @@ class ParkingMonitor:
         return True
 
     def _build_tracked_vehicle(self, frame_presence: FramePresence) -> TrackedVehicleState:
+        tracking_id = self._resolve_tracking_id_for_plate(frame_presence.plate)
         return TrackedVehicleState(
-            tracking_id=self._next_tracking_id(),
+            tracking_id=tracking_id,
             plate=frame_presence.plate,
             plate_confidence=frame_presence.plate_confidence,
             vehicle_model=frame_presence.vehicle_model,
@@ -289,6 +365,8 @@ class ParkingMonitor:
             tracked_vehicle.vehicle_model = frame_presence.vehicle_model
         if frame_presence.plate is None:
             return
+        self._reconcile_tracking_id_by_plate(tracked_vehicle, frame_presence.plate)
+        self._register_plate_tracking(tracked_vehicle.tracking_id, frame_presence.plate)
         if tracked_vehicle.plate is None:
             tracked_vehicle.plate = frame_presence.plate
             tracked_vehicle.plate_confidence = frame_presence.plate_confidence
@@ -327,6 +405,8 @@ class ParkingMonitor:
     ):
         if spot_plate is None:
             return
+        self._reconcile_tracking_id_by_plate(tracked_vehicle, spot_plate)
+        self._register_plate_tracking(tracked_vehicle.tracking_id, spot_plate)
         if tracked_vehicle.plate is None:
             tracked_vehicle.plate = spot_plate
             tracked_vehicle.plate_confidence = spot_confidence
@@ -345,10 +425,51 @@ class ParkingMonitor:
     def _require_tracked_vehicle(self, frame_presence: FramePresence) -> TrackedVehicleState:
         tracked_vehicle = self.state.tracked_vehicle
         if tracked_vehicle is not None:
+            if tracked_vehicle.plate:
+                self._register_plate_tracking(tracked_vehicle.tracking_id, tracked_vehicle.plate)
             return tracked_vehicle
         tracked_vehicle = self._build_tracked_vehicle(frame_presence)
+        if tracked_vehicle.plate:
+            self._register_plate_tracking(tracked_vehicle.tracking_id, tracked_vehicle.plate)
         self.state.tracked_vehicle = tracked_vehicle
         return tracked_vehicle
+
+    def _resolve_tracking_id_for_plate(self, plate: str | None) -> str:
+        if plate is None:
+            return self._next_tracking_id()
+        tracking_id = self.state.tracking_id_by_plate.get(plate)
+        if tracking_id is not None:
+            return tracking_id
+        tracking_id = self._next_tracking_id()
+        self.state.tracking_id_by_plate[plate] = tracking_id
+        return tracking_id
+
+    def _register_plate_tracking(self, tracking_id: str, plate: str):
+        self.state.tracking_id_by_plate[plate] = tracking_id
+
+    def _reconcile_tracking_id_by_plate(
+        self,
+        tracked_vehicle: TrackedVehicleState,
+        plate: str,
+    ):
+        canonical_tracking_id = self.state.tracking_id_by_plate.get(plate)
+        if canonical_tracking_id is None:
+            return
+        if canonical_tracking_id == tracked_vehicle.tracking_id:
+            return
+        previous_tracking_id = tracked_vehicle.tracking_id
+        tracked_vehicle.tracking_id = canonical_tracking_id
+        self._update_tracking_id_on_occupied_spots(previous_tracking_id, canonical_tracking_id)
+
+    def _update_tracking_id_on_occupied_spots(
+        self,
+        previous_tracking_id: str,
+        current_tracking_id: str,
+    ):
+        for spot in self.spots:
+            if spot.current_tracking_id != previous_tracking_id:
+                continue
+            spot.current_tracking_id = current_tracking_id
 
     def _bbox_iou(
         self,

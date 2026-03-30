@@ -15,7 +15,15 @@ class EventNotifierHttp:
         plate: str | None,
         plate_confidence: float | None,
         vehicle_model: str | None,
+        identification_source: str,
     ):
+        correlation = self._build_correlation(
+            tracking_id=tracking_id,
+            plate=plate,
+            plate_confidence=plate_confidence,
+            vehicle_model=vehicle_model,
+            identification_source=identification_source,
+        )
         self._send(
             {
                 "event": "vehicle.entered",
@@ -23,6 +31,8 @@ class EventNotifierHttp:
                 "plate": plate,
                 "plate_confidence": plate_confidence if plate_confidence is not None else 0.0,
                 "vehicle_model": vehicle_model,
+                "identification_source": identification_source,
+                "correlation": correlation,
                 "timestamp": datetime.now().isoformat(),
             }
         )
@@ -33,7 +43,15 @@ class EventNotifierHttp:
         plate: str | None,
         plate_confidence: float | None,
         vehicle_model: str | None,
+        identification_source: str,
     ):
+        correlation = self._build_correlation(
+            tracking_id=tracking_id,
+            plate=plate,
+            plate_confidence=plate_confidence,
+            vehicle_model=vehicle_model,
+            identification_source=identification_source,
+        )
         self._send(
             {
                 "event": "vehicle.exited",
@@ -41,6 +59,8 @@ class EventNotifierHttp:
                 "plate": plate,
                 "plate_confidence": plate_confidence if plate_confidence is not None else 0.0,
                 "vehicle_model": vehicle_model,
+                "identification_source": identification_source,
+                "correlation": correlation,
                 "timestamp": datetime.now().isoformat(),
             }
         )
@@ -50,30 +70,79 @@ class EventNotifierHttp:
         spot_id: str,
         tracking_id: str | None,
         plate: str | None,
-        confidence: float | None,
+        plate_confidence: float | None,
         identification_source: str,
+        vehicle_model: str | None,
     ):
+        correlation = self._build_correlation(
+            tracking_id=tracking_id,
+            plate=plate,
+            plate_confidence=plate_confidence,
+            vehicle_model=vehicle_model,
+            identification_source=identification_source,
+        )
         self._send(
             {
                 "event": "spot.occupied",
                 "spot_id": spot_id,
                 "tracking_id": tracking_id,
                 "plate": plate,
-                "confidence": confidence if confidence is not None else 0.0,
+                "plate_confidence": (
+                    plate_confidence if plate_confidence is not None else 0.0
+                ),
+                "confidence": plate_confidence if plate_confidence is not None else 0.0,
+                "vehicle_model": vehicle_model,
                 "identification_source": identification_source,
+                "correlation": correlation,
                 "timestamp": datetime.now().isoformat(),
             }
         )
 
-    def notify_spot_released(self, spot_id: str, tracking_id: str | None):
+    def notify_spot_released(
+        self,
+        spot_id: str,
+        tracking_id: str | None,
+        plate: str | None,
+        plate_confidence: float | None,
+        vehicle_model: str | None,
+        identification_source: str,
+    ):
+        correlation = self._build_correlation(
+            tracking_id=tracking_id,
+            plate=plate,
+            plate_confidence=plate_confidence,
+            vehicle_model=vehicle_model,
+            identification_source=identification_source,
+        )
         self._send(
             {
                 "event": "spot.released",
                 "spot_id": spot_id,
                 "tracking_id": tracking_id,
+                "plate": plate,
+                "plate_confidence": plate_confidence if plate_confidence is not None else 0.0,
+                "vehicle_model": vehicle_model,
+                "identification_source": identification_source,
+                "correlation": correlation,
                 "timestamp": datetime.now().isoformat(),
             }
         )
+
+    def _build_correlation(
+        self,
+        tracking_id: str | None,
+        plate: str | None,
+        plate_confidence: float | None,
+        vehicle_model: str | None,
+        identification_source: str,
+    ) -> dict[str, str | float | None]:
+        return {
+            "tracking_id": tracking_id,
+            "plate": plate,
+            "plate_confidence": plate_confidence if plate_confidence is not None else 0.0,
+            "vehicle_model": vehicle_model,
+            "identification_source": identification_source,
+        }
 
     def _send(self, payload: dict):
         url = f"{settings.api_base_url}/events"

@@ -22,6 +22,7 @@ class FramePresence:
     vehicle_model: str | None = None
     vehicle_bbox: VehicleBoundingBox | None = None
     ocr_applied: bool = False
+    ocr_source: str | None = None
 
 
 @dataclass(frozen=True)
