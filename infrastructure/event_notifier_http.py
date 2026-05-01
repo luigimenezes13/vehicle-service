@@ -9,18 +9,20 @@ logger = logging.getLogger(__name__)
 
 
 class EventNotifierHttp:
-    def notify_vehicle_entered(self):
+    def notify_vehicle_entered(self, plate: str | None):
         self._send(
             {
                 "event": "vehicle.entered",
+                "plate": plate,
                 "timestamp": datetime.now().isoformat(),
             }
         )
 
-    def notify_vehicle_exited(self):
+    def notify_vehicle_exited(self, plate: str | None):
         self._send(
             {
                 "event": "vehicle.exited",
+                "plate": plate,
                 "timestamp": datetime.now().isoformat(),
             }
         )
@@ -41,11 +43,12 @@ class EventNotifierHttp:
             }
         )
 
-    def notify_spot_released(self, spot_id: str):
+    def notify_spot_released(self, spot_id: str, plate: str | None):
         self._send(
             {
                 "event": "spot.released",
                 "spot_id": spot_id,
+                "plate": plate,
                 "timestamp": datetime.now().isoformat(),
             }
         )

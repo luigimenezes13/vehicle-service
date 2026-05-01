@@ -85,6 +85,8 @@ class ParkingMonitor:
     def _on_spot_occupied(self, spot: SpotState, plate: str | None, confidence: float | None):
         spot.occupied = True
         spot.current_plate = plate
+        if plate:
+            self.state.current_plate = plate
         self.notifier.notify_spot_occupied(spot.spot_id, plate, confidence)
         if plate:
             logger.info(
@@ -98,7 +100,7 @@ class ParkingMonitor:
 
     def _on_spot_released(self, spot: SpotState):
         logger.info("Vaga %s: veiculo saiu (placa era %s)", spot.spot_id, spot.current_plate)
-        self.notifier.notify_spot_released(spot.spot_id)
+        self.notifier.notify_spot_released(spot.spot_id, spot.current_plate)
         spot.occupied = False
         spot.current_plate = None
 
@@ -109,7 +111,7 @@ class ParkingMonitor:
                 return
             self.state.vehicle_in_parking = True
             logger.info("Veiculo entrou no estacionamento")
-            self.notifier.notify_vehicle_entered()
+            self.notifier.notify_vehicle_entered(self.state.current_plate)
             return
 
         if not self.state.vehicle_in_parking:
@@ -118,10 +120,12 @@ class ParkingMonitor:
         if self.state.absent_cycles < settings.transit_confirmation_cycles:
             return
         self._release_all_occupied_spots()
+        plate_leaving = self.state.current_plate
         self.state.vehicle_in_parking = False
         self.state.absent_cycles = 0
+        self.state.current_plate = None
         logger.info("Veiculo saiu do estacionamento")
-        self.notifier.notify_vehicle_exited()
+        self.notifier.notify_vehicle_exited(plate_leaving)
 
     def _release_all_occupied_spots(self):
         for spot in self.spots:
