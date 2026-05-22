@@ -1,0 +1,16 @@
+[Unit]
+Description=LPR Vehicle Monitor
+After=mediamtx.service network-online.target
+Wants=mediamtx.service network-online.target
+
+[Service]
+Type=simple
+User=luigibmenezes
+WorkingDirectory=/home/luigibmenezes/vehicle-service
+EnvironmentFile=/etc/vehicle-service/vehicle-service.env
+ExecStart=/home/luigibmenezes/vehicle-service/.venv/bin/python -c "from main import run_monitor_forever; run_monitor_forever()"
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
