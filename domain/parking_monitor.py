@@ -7,8 +7,10 @@ from datetime import datetime
 from domain.parking_state import ParkingState
 from domain.recognition_gateway import RecognitionGateway
 from domain.spot_state import SpotState
+from domain.stream_publisher import StreamPublisher
 from infrastructure.camera_picamera2 import CapturedFrame, PiCameraGateway
 from infrastructure.event_notifier_http import EventNotifierHttp
+from infrastructure.heartbeat_http import HeartbeatPublisher
 from settings import settings
 
 logger = logging.getLogger(__name__)
@@ -20,6 +22,8 @@ class ParkingMonitor:
     camera: PiCameraGateway = field(default_factory=PiCameraGateway)
     recognition_gateway: RecognitionGateway | None = None
     notifier: EventNotifierHttp = field(default_factory=EventNotifierHttp)
+    stream_publisher: StreamPublisher | None = None
+    heartbeat_publisher: HeartbeatPublisher | None = None
     spots: list[SpotState] = field(default_factory=list)
     state: ParkingState = field(default_factory=ParkingState)
 
@@ -38,17 +42,28 @@ class ParkingMonitor:
 
     def start(self):
         self.camera.start()
+        if self.stream_publisher is not None:
+            self.stream_publisher.start()
+        if self.heartbeat_publisher is not None:
+            self.heartbeat_publisher.start()
         logger.info("Monitor iniciado — %d vagas configuradas", len(self.spots))
         try:
             self._loop()
         except KeyboardInterrupt:
             logger.info("Monitor interrompido pelo usuario")
         finally:
+            if self.heartbeat_publisher is not None:
+                self.heartbeat_publisher.stop()
+            if self.stream_publisher is not None:
+                self.stream_publisher.stop()
             self.camera.stop()
 
     def _loop(self):
         while True:
-            self.process_capture_cycle()
+            try:
+                self.process_capture_cycle()
+            except Exception as error:
+                logger.warning("Falha no ciclo de captura: %s", error)
             time.sleep(settings.capture_interval_seconds)
 
     def process_capture_cycle(self):
