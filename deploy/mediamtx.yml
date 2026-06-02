@@ -1,7 +1,6 @@
-# MediaMTX config para a Pi do TCC (lprhost).
+# MediaMTX config para a Pi do TCC (lprhost). Compativel com MediaMTX v1.9.x.
 # - Recebe publish RTSP do vehicle-service em 127.0.0.1:8554
 # - Serve HLS (LL-HLS) em :8888 para o frontend
-# - WebRTC desabilitado por padrao (basta habilitar se quiser baixa latencia)
 
 logLevel: info
 logDestinations: [stdout]
@@ -9,8 +8,6 @@ logDestinations: [stdout]
 # RTSP server (recebe publish local do vehicle-service)
 rtsp: yes
 rtspAddress: 127.0.0.1:8554
-rtspAuthMethods: [basic]
-rtspEncryption: "no"
 
 # HLS server (entrega para o frontend)
 hls: yes
@@ -22,16 +19,12 @@ hlsSegmentDuration: 1s
 hlsPartDuration: 200ms
 hlsSegmentMaxSize: 50M
 
-# WebRTC (opcional, fica desligado por default)
+# Protocolos sem uso
 webrtc: no
-
-# RTMP (sem uso)
 rtmp: no
-# SRT (sem uso)
 srt: no
 
 paths:
   # Camera unica do TCC. O nome combina com VEHICLE_STREAM_RTSP_TARGET.
   cam-default:
     source: publisher
-    sourceProtocol: automatic

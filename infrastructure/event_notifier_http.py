@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 import requests
 
@@ -14,7 +14,7 @@ class EventNotifierHttp:
             {
                 "event": "vehicle.entered",
                 "plate": plate,
-                "timestamp": datetime.now().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
 
@@ -23,7 +23,7 @@ class EventNotifierHttp:
             {
                 "event": "vehicle.exited",
                 "plate": plate,
-                "timestamp": datetime.now().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
 
@@ -39,7 +39,7 @@ class EventNotifierHttp:
                 "spot_id": spot_id,
                 "plate": plate,
                 "confidence": confidence if confidence is not None else 0.0,
-                "timestamp": datetime.now().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
 
@@ -49,7 +49,7 @@ class EventNotifierHttp:
                 "event": "spot.released",
                 "spot_id": spot_id,
                 "plate": plate,
-                "timestamp": datetime.now().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
 
