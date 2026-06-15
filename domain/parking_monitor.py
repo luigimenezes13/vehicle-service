@@ -91,11 +91,17 @@ class ParkingMonitor:
 
     def _handle_spot_recognition(self, spot: SpotState, recognition):
         was_occupied = spot.occupied
-        if recognition.vehicle_detected and not was_occupied:
-            self._on_spot_occupied(spot, recognition.plate, recognition.confidence)
+        if recognition.vehicle_detected:
+            spot.absent_cycles = 0
+            if not was_occupied:
+                self._on_spot_occupied(spot, recognition.plate, recognition.confidence)
             return
-        if not recognition.vehicle_detected and was_occupied:
-            self._on_spot_released(spot)
+        if not was_occupied:
+            return
+        spot.absent_cycles += 1
+        if spot.absent_cycles < settings.transit_confirmation_cycles:
+            return
+        self._on_spot_released(spot)
 
     def _on_spot_occupied(self, spot: SpotState, plate: str | None, confidence: float | None):
         spot.occupied = True
@@ -118,6 +124,7 @@ class ParkingMonitor:
         self.notifier.notify_spot_released(spot.spot_id, spot.current_plate)
         spot.occupied = False
         spot.current_plate = None
+        spot.absent_cycles = 0
 
     def _handle_parking_presence(self, vehicle_detected_in_frame: bool):
         if vehicle_detected_in_frame:

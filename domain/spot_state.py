@@ -9,3 +9,4 @@ class SpotState:
     region: SpotRegion
     occupied: bool = False
     current_plate: str | None = None
+    absent_cycles: int = 0
