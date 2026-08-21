@@ -8,12 +8,22 @@ from settings import settings
 logger = logging.getLogger(__name__)
 
 
+# Placa em branco nao e placa: o dominio recusa "" e o evento morre na fila.
+# "Nao consegui ler" se expressa com null, que o contrato aceita.
+def _plate_or_absent(plate: str | None) -> str | None:
+    if plate is None:
+        return None
+
+    stripped = plate.strip()
+    return stripped if stripped else None
+
+
 class EventNotifierHttp:
     def notify_vehicle_entered(self, plate: str | None):
         self._send(
             {
                 "event": "vehicle.entered",
-                "plate": plate,
+                "plate": _plate_or_absent(plate),
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
@@ -22,7 +32,7 @@ class EventNotifierHttp:
         self._send(
             {
                 "event": "vehicle.exited",
-                "plate": plate,
+                "plate": _plate_or_absent(plate),
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
@@ -37,7 +47,7 @@ class EventNotifierHttp:
             {
                 "event": "spot.occupied",
                 "spot_id": spot_id,
-                "plate": plate,
+                "plate": _plate_or_absent(plate),
                 "confidence": confidence if confidence is not None else 0.0,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
@@ -48,7 +58,7 @@ class EventNotifierHttp:
             {
                 "event": "spot.released",
                 "spot_id": spot_id,
-                "plate": plate,
+                "plate": _plate_or_absent(plate),
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )

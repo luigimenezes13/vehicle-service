@@ -30,6 +30,8 @@ class VehicleSettings(BaseSettings):
     api_base_url: str = "http://localhost:8000"
     api_timeout_seconds: int = 10
     transit_confirmation_cycles: int = 2
+    occupation_confirmation_cycles: int = 2
+    lens_position: float | None = None
     recognition_heartbeat_enabled: bool = True
     recognition_log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = (
         "INFO"
@@ -43,6 +45,17 @@ class VehicleSettings(BaseSettings):
     parking_manager_timeout_seconds: int = 5
     stream_enabled: bool = True
     stream_rtsp_target: str = "rtsp://127.0.0.1:8554/cam-default"
+    # Sonda de saude do stream: o HLS local devolve 404 quando o path
+    # perdeu o publisher, que e o sintoma da camera cinza no dashboard.
+    stream_hls_probe_base_url: str = "http://127.0.0.1:8888"
+    stream_health_check_interval_seconds: int = 60
+    stream_health_timeout_seconds: float = 5.0
+    # O HLS de baixa latencia demora a montar o muxer e a primeira sonda
+    # pode expirar com o stream saudavel: exige falhas consecutivas.
+    stream_health_failures_before_restart: int = 2
+    # Uma camera de vaga nunca foca a 24 cm; recusa a medida absurda em
+    # vez de travar a lente no objeto errado.
+    lens_position_min_distance_meters: float = 0.8
     heartbeat_enabled: bool = True
     heartbeat_interval_seconds: int = 10
 

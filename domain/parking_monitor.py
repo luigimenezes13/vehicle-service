@@ -64,6 +64,8 @@ class ParkingMonitor:
                 self.process_capture_cycle()
             except Exception as error:
                 logger.warning("Falha no ciclo de captura: %s", error)
+            if self.stream_publisher is not None:
+                self.stream_publisher.ensure_active()
             time.sleep(settings.capture_interval_seconds)
 
     def process_capture_cycle(self):
@@ -90,22 +92,30 @@ class ParkingMonitor:
         ]
 
     def _handle_spot_recognition(self, spot: SpotState, recognition):
-        was_occupied = spot.occupied
         if recognition.vehicle_detected:
-            spot.absent_cycles = 0
-            if not was_occupied:
-                self._on_spot_occupied(spot, recognition.plate, recognition.confidence)
+            spot.record_presence(recognition.plate)
+            if spot.occupied:
+                return
+            # Ocupar tambem exige confirmacao: antes bastava um frame positivo,
+            # e a deteccao oscilando fazia a vaga piscar entre livre e ocupada.
+            if spot.present_cycles < settings.occupation_confirmation_cycles:
+                return
+            self._on_spot_occupied(
+                spot,
+                spot.most_voted_plate(),
+                recognition.confidence,
+            )
             return
-        if not was_occupied:
+
+        spot.record_absence()
+        if not spot.occupied:
             return
-        spot.absent_cycles += 1
         if spot.absent_cycles < settings.transit_confirmation_cycles:
             return
         self._on_spot_released(spot)
 
     def _on_spot_occupied(self, spot: SpotState, plate: str | None, confidence: float | None):
-        spot.occupied = True
-        spot.current_plate = plate
+        spot.start_occupation(plate)
         if plate:
             self.state.current_plate = plate
         self.notifier.notify_spot_occupied(spot.spot_id, plate, confidence)
@@ -122,9 +132,7 @@ class ParkingMonitor:
     def _on_spot_released(self, spot: SpotState):
         logger.info("Vaga %s: veiculo saiu (placa era %s)", spot.spot_id, spot.current_plate)
         self.notifier.notify_spot_released(spot.spot_id, spot.current_plate)
-        spot.occupied = False
-        spot.current_plate = None
-        spot.absent_cycles = 0
+        spot.end_occupation()
 
     def _handle_parking_presence(self, vehicle_detected_in_frame: bool):
         if vehicle_detected_in_frame:

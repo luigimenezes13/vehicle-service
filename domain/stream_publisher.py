@@ -12,3 +12,7 @@ class StreamPublisher(Protocol):
 
     def is_active(self) -> bool:
         ...
+
+    def ensure_active(self) -> None:
+        """Verifica se o stream ainda chega ao servidor e religa se caiu."""
+        ...
